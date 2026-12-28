@@ -1,0 +1,15 @@
+
+header a{color:inherit;text-decoration:none}header .brand a{display:flex;align-items:center}
+.device:not(.wide){height:681.57px}#virtualBoot[hidden]{display:none}
+#virtualBoot{position:absolute;inset:0;display:grid;place-items:center;z-index:33;background:white;color:#111;text-align:center;padding:30px;font:15px/1.7 Pico,sans-serif}
+#virtualBoot img{width:83%;display:block;margin:0 auto 22px}#virtualBoot h2{font-size:22px;margin:44px 0 18px}
+#virtualBoot p{min-height:76px;margin:0 auto 32px}
+#virtualBoot button{border-radius:9px;width:100%;height:46px;margin:4px 0}
+#virtualBoot .go{background:#111;color:white}
+#virtualBoot progress{width:100%;accent-color:black}
+#simActions{line-height:1.7}#simActions button{font-size:13px;padding:3px 8px}
+#simActions summary{cursor:pointer;padding:6px 0;font-size:13px}
+#ruler{height:10px;border:1px solid;border-top:none;width:50mm;margin:10px 0}
+#factor{max-width:100%}#simActions small{display:block;margin:8px 0}
+@media(max-width:810px){main{gap:12px}#device{scroll-margin-top:12px}}
+

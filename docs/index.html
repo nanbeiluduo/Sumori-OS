@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sumori OS · 小纸 Pico 的口袋书房</title>
+<meta name="description" content="为小纸 Pico 设计的独立墨水屏阅读系统。从开机到阅读，在浏览器里亲手体验。">
+<meta property="og:image" content="https://nanbeiluduo.github.io/Sumori-OS/media/social.jpg">
+<link rel="icon" href="media/Sumori-S.svg"><link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header><a href="#top" aria-label="Sumori OS 首页"><img src="media/Sumori-OS.svg" width="128" alt="Sumori OS"></a>
+<nav><a href="#reading">阅读</a><a href="#control">交互</a><a href="#update">安装与更新</a><a href="https://github.com/nanbeiluduo/Sumori-OS">GitHub ↗</a></nav>
+<a class="trial" href="demo/index.html">在线体验 <span>↗</span></a></header>
+<main>
+<div id="top" class="track">
+<div class="stage">
+<div class="coast"></div>
+<div class="scene active" data-key="0">
+<div class="kicker"><i></i> READ PICO　/　开发预览</div>
+<h1>口袋里，<br>藏一间书房。</h1>
+<p>Sumori OS 为小纸 Pico 而生。<br>拿起就读，放下时，让这一页留在纸上。</p>
+<div class="actions"><a class="btn" href="demo/index.html">体验 Sumori OS <span>↗</span></a><a href="#update">安装与更新 ↓</a></div>
+</div>
+<section class="scene right" data-key="1"><div class="kicker">01　/　READ</div>
+<h2>翻到下一页。<br>也能回到那一行。</h2>
+<p>从手机或电脑选一本 TXT 或 EPUB。在正文中央轻点一下，试试调大字号、拉开行距，再用书签记住这一段。</p>
+<a class="link" href="demo/index.html?open=import">用自己的书试读 ↗</a></section>
+<section class="scene" data-key="2"><div class="kicker">02　/　TOUCH</div><h2>熟悉的手势，<br>落在纸上。</h2>
+<p>从顶边下拉，连接网络或清除残影。短按侧键待机，长按打开电源菜单。三个触摸键让单手翻页也很自然。</p>
+<a class="link" href="demo/index.html?open=control">试试下拉控制中心 ↗</a></section>
+<section class="scene right" data-key="3"><div class="kicker">03　/　PAUSE</div>
+<h2>今天读到这里。</h2><p>一次短读也值得记下。让书名和阅读时长排成一张小票，或者翻过来，看看这一周留下了多少阅读印记。</p>
+<a class="link" href="demo/index.html?open=stats">查看阅读统计 ↗</a></section>
+<div id="model" aria-hidden="true">
+<div class="edge"></div><div class="glass">
+<img src="media/1.png" alt=""><img id="read" src="media/19.png" alt=""><img id="layout" src="media/3.png" alt=""><img id="shade" src="media/34.png" alt=""><img id="receipt" src="media/17.png" alt=""><img id="stats" src="media/7.png" alt="">
+</div><div class="keys"><i></i><i></i><i></i></div></div>
+<div class="steps"><a aria-label="首页" href="#top"></a><a aria-label="阅读" href="#reading"></a><a aria-label="交互" href="#control"></a><a aria-label="待机" href="#pause"></a></div>
+<div class="legend">RDP-G01-W　 ·　 4.7″　 /　 684 × 1216</div>
+</div>
+<i id="reading"></i><i id="control"></i><i id="pause"></i>
+</div>
+<section id="update">
+<div class="updateCopy"><div class="kicker">04　/　UPDATE</div>
+<h2>系统向前，<br>阅读进度留下。</h2>
+<p>先把新系统写进备用分区，验证成功后再由你确认重启。新版本首次启动需通过自检，否则尝试回到上一版。</p>
+<p class="status">当前为 0.1.0 开发版，尚未完成真机验证。在线体验使用模拟设备，展示的部分功能领先于固件。</p>
+</div>
+<div class="options">
+<a href="demo/index.html?install=1"><b>模拟首次刷机</b><span>无需硬件，体验安装、重启与首次设置。</span></a>
+<a href="demo/index.html?open=update"><b>演练保留数据更新</b><span>尝试仅下载、离线安装和失败回滚。</span></a>
+<a href="install.html"><b>连接真机</b><span>开发者工具 · 仅限 RDP-G01-W 和匹配的本地包。</span></a>
+</div>
+</section>
+</main>
+<footer><img src="media/Sumori-OS.svg" alt="Sumori OS" width="130"><span>独立社区项目　/　界面为交互原型</span><a href="https://github.com/nanbeiluduo/Sumori-OS/issues">提建议 ↗</a><a href="credits.html">开放许可</a></footer>
+<script src="motion.js"></script></body></html>

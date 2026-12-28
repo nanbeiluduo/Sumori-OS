@@ -1,0 +1,38 @@
+
+/* Plan A • offline keyboard, 342 x 608 logical pixels */
+#screen .imeField{display:flex;align-items:center;position:relative}
+#screen .imeField input{padding-right:43px;min-width:0}
+#screen .imeBadge{position:absolute;right:1px;width:40px;height:39px}
+#screen #imePanel{position:absolute;inset:0;background:white;z-index:8;padding:18px;display:flex;flex-direction:column}
+#screen .imeHead,#screen .imeLine,#screen #imeResults>div{display:flex;align-items:center;gap:9px}
+#screen .imeHead{min-height:39px}
+#screen .imeHead b{font-size:19px}
+#screen .imeHead small{margin-left:auto;color:#555}
+#screen .imeHead button,#screen .imeLine button{width:34px;height:36px}
+#screen .imeHead button{margin-left:-8px}
+#screen .imeLine{border-bottom:2px solid;margin:12px 0 9px}
+#screen #imeText{outline:0;min-width:0;margin:0;padding:6px 0;border:0;font-size:19px;border-radius:0}
+#imeTip{font-size:12px;color:#555}
+#screen #imeResults{min-height:0;overflow:hidden;padding-top:9px}
+#screen #imeResults>div{height:39px;border-bottom:1px solid #ddd}
+#screen #imeResults small{margin-left:auto;max-width:99px;color:#555}
+#screen #imeResults .imeOwner{height:80px;border:0;gap:15px;font-size:20px}
+#screen #imeResults .imeOwner img{flex-shrink:0;width:52px;height:52px}
+#screen #imePad{padding:7px 6px 8px;background:#eee;border-top:1px solid #ccc;position:absolute;left:0;right:0;bottom:0}
+#imePad>div{display:flex;gap:3px;align-items:center}
+#screen #imePad button{flex:1;height:43px;padding:0 1px;background:white;border-radius:5px;font-size:15px;font-weight:600;min-width:0}
+#screen #imePad button.on{background:#111;color:white}
+#screen #imePad button.gray{background:#d4d4d4}
+#screen #imePad button:hover{box-shadow:inset 0 0 0 1px #333}
+#screen #imePad button.ok{flex:1.6}
+#screen #imePad .imeModes button{height:31px;font-size:12px}
+#screen #imePad .imeSyll{position:relative;overflow:auto;min-height:42px;white-space:nowrap;scrollbar-width:thin;gap:5px}
+#screen #imePad .imeSyll button{flex:none;height:26px;font-size:12px;padding:0 6px;font-weight:400}
+.imeSyll b{padding:0 4px}
+#screen #imePad .imeChars{height:45px;justify-content:center}
+#screen #imePad .imeChars button{font-size:21px;font-weight:400}
+#screen #imePad .imeChars .imArrow{background:none;flex:.65;font-size:18px}
+#screen .imeRow{margin-top:4px}
+#screen #imePad .imeRow small{font-size:10px}
+#screen:has(#imePanel)+#toast{bottom:347px}
+
