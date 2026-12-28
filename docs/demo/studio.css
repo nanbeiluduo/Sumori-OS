@@ -9,7 +9,7 @@ header{height:68px;border-bottom:1px solid #35483b22;padding:0 4.1vw;background:
 main{justify-content:center;gap:clamp(66px,9vw,160px);min-height:calc(100dvh - 68px);padding:24px 24px 18px}
 article{display:flex;flex-direction:column;align-items:center;gap:20px;min-width:0}
 #fit{position:relative;flex:none}
-.device{background:linear-gradient(123deg,#fff,#f7f7f5 50%,#efefed);width:384px;height:676px;border:1px solid #b5b8b3;border-radius:29px;position:absolute;top:0;left:0;transform-origin:top left;box-shadow:inset 0 0 0 2px #ffffffbd,inset 0 -4px 5px #0001,1px 3px 0 #c8cac5,0 20px 44px -22px #20372969,0 5px 10px #12221615}
+.device{background:linear-gradient(123deg,#fff,#f7f7f5 50%,#efefed);width:384px;height:681.57px;border:1px solid #b5b8b3;border-radius:29px;position:absolute;top:0;left:0;transform-origin:top left;box-shadow:inset 0 0 0 2px #ffffffbd,inset 0 -4px 5px #0001,1px 3px 0 #c8cac5,0 20px 44px -22px #20372969,0 5px 10px #12221615}
 #lcd{position:absolute;width:342px;height:608px;left:20px;top:20px;background:white;border-radius:6px;overflow:hidden;outline:1px solid #c3c7c2;filter:grayscale(1) contrast(.98) brightness(.982)}
 #lcd:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 1px 4px #0002;border-radius:6px;z-index:21}
 #power{position:absolute;right:-5px;top:273px;height:59px;width:5px;border:1px solid #a4a59f;border-radius:0 4px 4px 0;background:#dfdfdb;touch-action:none}#power:before{content:'';position:absolute;inset:-8px -16px -8px -20px}
@@ -23,8 +23,8 @@ dialog{width:min(90vw,440px);border:1px solid #ccd4cc;border-radius:17px;padding
 
 #screen .point{height:27px;border:1px solid #888;font:21px Arial}#screen hr{margin:20px 0}#screen .title button{flex-shrink:0}#screen .sheet .row{height:42px}.body .row:last-child{border-bottom:none}
 #screen .shelf>button:first-child>div:first-child{flex-shrink:0}#screen .shelf img{width:100%;height:100%}#screen .hero .detail{padding:13px 0 14px}#screen .metrics{padding:20px 0 14px}#screen .body{scrollbar-width:none}#screen .bar{gap:5px}#screen .body .seg{flex-shrink:0}#screen .sheet .seg{width:78%}#screen .grid img{margin-bottom:0}
-.device.wide{width:676px;height:384px}
-.wide #lcd{width:608px;height:342px;left:46px}
+.device.wide{width:681.57px;height:384px}
+.wide #lcd{width:608px;height:342px;left:51.57px}
 .wide #power{width:59px;height:5px;top:auto;bottom:-5px;right:273px;border-radius:0 0 4px 4px}
 .wide #keys{transform:rotate(90deg);left:-132px;bottom:168px}
 .wide #screen .paper{height:225px}

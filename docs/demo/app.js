@@ -499,7 +499,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('dragover',e=>e.preventDefault())
 document.addEventListener('drop',e=>{e.preventDefault();if(!layer&&!sleepMode&&e.dataTransfer.files.length){let f=[...e.dataTransfer.files];ingest(f,/\.ttf$/i.test(f[0].name)?'font':f[0].type.startsWith('image')?'wall':'books')}})
 function size(){
- const wide=$('device').classList.contains('wide'),w=wide?676:384,h=wide?384:681.57
+ const wide=$('device').classList.contains('wide'),w=wide?681.57:384,h=wide?384:681.57
  const avail=innerWidth<=810?innerWidth-42:innerWidth-410-Math.min(160,Math.max(66,innerWidth*.09))
  let k=zoomFit?Math.min(1.26,avail/w,Math.max(.74,(innerHeight-171)/h)):zoom
  zoom=k;$('device').style.transform='scale('+k+')';$('fit').style.width=w*k+'px';$('fit').style.height=h*k+'px';$('size').textContent=zoomFit?'适合窗口':Math.round(zoom*100)+'%'
