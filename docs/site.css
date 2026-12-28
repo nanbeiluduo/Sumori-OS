@@ -1,6 +1,7 @@
 *{box-sizing:border-box}
 :root{--ink:#171917;--sub:#606360;--border:#e4e5e2;--paper:#fcfcfa;--accent:#eb642e;--bar:74px;--frame:max(710px,100svh);--stride:86svh}
 html{scroll-behavior:smooth;scrollbar-gutter:stable}
+html:has(#update:target){scroll-behavior:auto}
 body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
 button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none;touch-action:manipulation}
 button{border:0;padding:0;background:none}
