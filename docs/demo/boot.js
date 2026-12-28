@@ -49,6 +49,7 @@ async function bootRun(upgrading,only=false){
 }
 function jumpDemo(goal){
  if(sleepMode||flashing)return
+ if(goal==='standby'){navigate(0);power()}
  if(goal==='stats')navigate(2)
  if(goal==='control'){navigate(0);act('center')}
  if(goal==='update'){navigate(4);act('go:update')}

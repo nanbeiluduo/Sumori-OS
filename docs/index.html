@@ -1,57 +1,94 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sumori OS · 小纸 Pico 的口袋书房</title>
-<meta name="description" content="为小纸 Pico 设计的独立墨水屏阅读系统。从开机到阅读，在浏览器里亲手体验。">
+<meta name="description" content="为小纸 Pico 设计的墨水屏阅读系统。在线体验离线搜书、沉浸阅读、手势控制和保留数据更新。">
 <meta property="og:image" content="https://nanbeiluduo.github.io/Sumori-OS/media/social.jpg">
-<link rel="icon" href="media/Sumori-S.svg"><link rel="stylesheet" href="site.css">
+<link rel="icon" href="media/Sumori-S.svg">
+<link rel="stylesheet" href="site.css">
+<script defer src="forest.js"></script>
+<script defer src="motion.js"></script>
 </head>
-<body>
-<header><a href="#top" aria-label="Sumori OS 首页"><img src="media/Sumori-OS.svg" width="128" alt="Sumori OS"></a>
-<nav><a href="#reading">阅读</a><a href="#control">交互</a><a href="#update">安装与更新</a><a href="https://github.com/nanbeiluduo/Sumori-OS">GitHub ↗</a></nav>
-<a class="trial" href="demo/index.html">在线体验 <span>↗</span></a></header>
+<body id="top">
+<header><div class="wrap bar">
+<a href="#top" aria-label="Sumori OS 首页"><img width="126" src="media/Sumori-OS.svg" alt="Sumori OS"></a>
+<nav id="nav">
+<a href="#top">概览</a><a href="#reading">系统特色</a><a href="#update">安装与更新</a><a href="#faq">常见问题</a>
+</nav>
+<div class="tools"><a class="github" href="https://github.com/nanbeiluduo/Sumori-OS" aria-label="GitHub 仓库"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" fill="currentColor" d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.04c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.69 2.57 1.2 3.2.92.1-.72.38-1.21.7-1.5-2.44-.28-5-1.22-5-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.57 10.57 0 0 1 5.5 0c2.1-1.43 3.02-1.13 3.02-1.13.6 1.51.23 2.63.12 2.91.7.77 1.12 1.75 1.12 2.95 0 4.23-2.57 5.15-5.02 5.43.39.34.74 1.01.74 2.04v3.04c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/></svg><span>GitHub</span></a>
+<a class="btn small" href="demo/index.html">在线体验 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+<button id="hamburger" aria-expanded="false" aria-controls="nav" aria-label="导航菜单"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18M3 16h18"/></svg></button></div>
+</div></header>
 <main>
-<div id="top" class="track">
-<div class="stage">
-<div class="coast"></div>
-<div class="scene active" data-key="0">
-<div class="kicker"><i></i> READ PICO　/　开发预览</div>
-<h1>口袋里，<br>藏一间书房。</h1>
-<p>Sumori OS 为小纸 Pico 而生。<br>拿起就读，放下时，让这一页留在纸上。</p>
-<div class="actions"><a class="btn" href="demo/index.html">体验 Sumori OS <span>↗</span></a><a href="#update">安装与更新 ↓</a></div>
-</div>
-<section class="scene right" data-key="1"><div class="kicker">01　/　READ</div>
-<h2>翻到下一页。<br>也能回到那一行。</h2>
-<p>从手机或电脑选一本 TXT 或 EPUB。在正文中央轻点一下，试试调大字号、拉开行距，再用书签记住这一段。</p>
-<a class="link" href="demo/index.html?open=import">用自己的书试读 ↗</a></section>
-<section class="scene" data-key="2"><div class="kicker">02　/　TOUCH</div><h2>熟悉的手势，<br>落在纸上。</h2>
-<p>从顶边下拉，连接网络或清除残影。短按侧键待机，长按打开电源菜单。三个触摸键让单手翻页也很自然。</p>
-<a class="link" href="demo/index.html?open=control">试试下拉控制中心 ↗</a></section>
-<section class="scene right" data-key="3"><div class="kicker">03　/　PAUSE</div>
-<h2>今天读到这里。</h2><p>一次短读也值得记下。让书名和阅读时长排成一张小票，或者翻过来，看看这一周留下了多少阅读印记。</p>
-<a class="link" href="demo/index.html?open=stats">查看阅读统计 ↗</a></section>
-<div id="model" aria-hidden="true">
-<div class="edge"></div><div class="glass">
-<img src="media/1.png" alt=""><img id="read" src="media/19.png" alt=""><img id="layout" src="media/3.png" alt=""><img id="shade" src="media/34.png" alt=""><img id="receipt" src="media/17.png" alt=""><img id="stats" src="media/7.png" alt="">
-</div><div class="keys"><i></i><i></i><i></i></div></div>
-<div class="steps"><a aria-label="首页" href="#top"></a><a aria-label="阅读" href="#reading"></a><a aria-label="交互" href="#control"></a><a aria-label="待机" href="#pause"></a></div>
-<div class="legend">RDP-G01-W　 ·　 4.7″　 /　 684 × 1216</div>
-</div>
-<i id="reading"></i><i id="control"></i><i id="pause"></i>
+<div class="journey">
+ <div class="stage">
+  <div class="land" aria-hidden="true"><canvas id="hills"></canvas><canvas id="woods"></canvas></div>
+  <section class="intro">
+   <a class="version" href="#update"><i></i>Sumori OS 0.1.0 <span>开发预览</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a>
+   <h1>把书房，装进口袋。</h1>
+   <p>专为小纸 Pico 打造，<br class="narrow">让墨水屏阅读器像手机一样顺手。</p>
+   <div class="actions"><a class="btn" href="demo/index.html">在线体验 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a class="btn secondary" href="#update"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg> 安装与更新</a></div>
+  </section>
+  <div class="tour wrap" inert>
+   <section class="features">
+    <h2>小屏幕，也很顺手。</h2>
+    <div class="feature">
+     <button aria-controls="part-reading" aria-expanded="false" data-go="reading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9 4 6 4 2 4v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v15"/></svg><span>沉浸阅读</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg></button>
+     <div class="explain" id="part-reading"><div><p>把字号、行距调到舒服的位置。加个书签，下次打开，接着这一段读。</p><a class="textlink" href="demo/index.html?open=import">导入自己的书 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
+    </div>
+    <div class="feature">
+     <button aria-controls="part-control" aria-expanded="false" data-go="control"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="7" height="6" rx="2"/><rect x="14" y="14" width="7" height="6" rx="2"/></svg><span>手势与输入</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg></button>
+     <div class="explain" id="part-control"><div><p>从顶边下拉，刷新屏幕、切换网络。全键和九键都能离线打拼音，输几个首字母就能找到书。</p><a class="textlink" href="demo/index.html?open=control">试试控制中心 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
+    </div>
+    <div class="feature">
+     <button aria-controls="part-stats" aria-expanded="false" data-go="stats"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19v-6m7 6V4m7 15V9" stroke-width="3"/></svg><span>阅读足迹</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg></button>
+     <div class="explain" id="part-stats"><div><p>热力图里，每一格都是一天。合上书，把今天读过的书名和时长留成一张小票。</p><a class="textlink" href="demo/index.html?open=stats">查看阅读记录 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
+    </div>
+    <div class="feature">
+     <button aria-controls="part-pause" aria-expanded="false" data-go="pause"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10Z"/></svg><span>待机画面</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg></button>
+     <div class="explain" id="part-pause"><div><p>侧键轻按一下，让封面留在屏幕上。也可以换成整面书墙，或一座安静的翻页钟。</p><a class="textlink" href="demo/index.html?open=standby">试试侧边键 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
+    </div>
+   </section>
+   <div class="plinth" aria-hidden="true"></div>
+  </div>
+  <div class="product" aria-hidden="true">
+   <div class="reader left"><div class="rocker"></div><div class="screen"><img src="media/16.png" alt="" width="684" height="1216" ></div><div class="keys"><i></i><i></i><i></i></div></div>
+   <div class="reader right"><div class="rocker"></div><div class="screen"><img src="media/27.png" alt="" width="684" height="1216" ></div><div class="keys"><i></i><i></i><i></i></div></div>
+   <div class="reader main"><div class="rocker"></div><div class="screen"><img src="media/1.png" alt="" width="684" height="1216" fetchpriority="high"></div><div class="keys"><i></i><i></i><i></i></div></div>
+  </div>
+  <div class="switcher" role="group" aria-label="切换设备预览" inert></div>
+ </div>
+ <span class="anchor" id="reading" style="--step:1"></span>
+ <span class="anchor" id="control" style="--step:2"></span>
+ <span class="anchor" id="stats" style="--step:3"></span>
+ <span class="anchor" id="pause" style="--step:4"></span>
 </div>
 <section id="update">
-<div class="updateCopy"><div class="kicker">04　/　UPDATE</div>
-<h2>系统向前，<br>阅读进度留下。</h2>
-<p>先把新系统写进备用分区，验证成功后再由你确认重启。新版本首次启动需通过自检，否则尝试回到上一版。</p>
-<p class="status">当前为 0.1.0 开发版，尚未完成真机验证。在线体验使用模拟设备，展示的部分功能领先于固件。</p>
-</div>
-<div class="options">
-<a href="demo/index.html?install=1"><b>模拟首次刷机</b><span>无需硬件，体验安装、重启与首次设置。</span></a>
-<a href="demo/index.html?open=update"><b>演练保留数据更新</b><span>尝试仅下载、离线安装和失败回滚。</span></a>
-<a href="install.html"><b>连接真机</b><span>开发者工具 · 仅限 RDP-G01-W 和匹配的本地包。</span></a>
-</div>
+ <div class="wrap update">
+  <div>
+   <div class="eyebrow"><i></i> 安装与更新</div>
+   <h2>换个版本，<br>接着上次读。</h2>
+   <p>更新先写入备用分区，确认重启后再切换系统。如果启动自检失败，设备会尝试回到上一版。</p>
+  </div>
+  <div class="choices">
+   <a href="demo/index.html?install=1"><b>模拟首次刷机</b><span>从连接虚拟设备到开机设置，无需硬件。</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+   <a href="demo/index.html?open=update"><b>体验保留数据更新</b><span>试试仅下载、稍后安装和启动失败回滚。</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+   <a href="install.html"><b>真机安装工具</b><span>仅限 RDP-G01-W 和匹配的本地开发包。</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </div>
+ </div>
+ <div class="wrap note"><span>v0.1.0</span> 开发版尚待真机验证，目前仅开放版本检查，未发布公开刷机包。</div>
+</section>
+<section id="faq" class="wrap">
+ <h2>常见问题</h2>
+ <div>
+ <details><summary>在线体验和真机有哪些区别？</summary><p>浏览器里可以导入书籍、调整版式和演练系统升级。联网、供电和刷写等操作由模拟器演示。部分界面和功能仍在向真机移植，刷新速度、残影和续航以实测为准。</p></details>
+ <details><summary>可以用自己的书体验吗？</summary><p>可以。进入<a href="demo/index.html?open=import">在线书架</a>，选择 TXT 或无 DRM 的 EPUB。书籍和阅读记录只保存在当前浏览器，清除站点数据后会被移除。</p></details>
+ <details><summary>如何按真机大小预览？</summary><p>在在线体验页展开「升级故障演练与 1:1 校准」，用直尺将参考线调至 50 mm。也可以选择「1:1 屏幕像素」，查看 684 × 1216 的阅读界面。</p></details>
+ <details><summary>首次刷机能保留原有数据吗？</summary><p>首次安装会重写启动程序与分区表，请先备份并确认可以恢复原厂系统。保留数据更新仅针对已经安装兼容双分区版本的设备，仍需真机验证。</p></details>
+ </div>
 </section>
 </main>
-<footer><img src="media/Sumori-OS.svg" alt="Sumori OS" width="130"><span>独立社区项目　/　界面为交互原型</span><a href="https://github.com/nanbeiluduo/Sumori-OS/issues">提建议 ↗</a><a href="credits.html">开放许可</a></footer>
-<script src="motion.js"></script></body></html>
+<footer class="wrap"><a href="#top"><img src="media/Sumori-OS.svg" alt="Sumori OS 返回顶部" width="108"></a><span>独立社区项目</span><a href="https://github.com/nanbeiluduo/Sumori-OS/issues">问题反馈 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="credits.html">开放许可</a></footer>
+</body></html>
