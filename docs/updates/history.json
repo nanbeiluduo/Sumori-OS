@@ -1,5 +1,9 @@
 [
   {
+    "version": "v0.1.2",
+    "summary": "新增多源签名更新检测，首次设置需插入 microSD 卡，安装页支持保留偏好。"
+  },
+  {
     "version": "v0.1.0",
     "summary": "首版开发预览，包含离线阅读和双分区更新。",
     "baseline": true
