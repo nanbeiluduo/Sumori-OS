@@ -8,7 +8,7 @@ args=argparse.ArgumentParser()
 args.add_argument('upstream',type=Path)
 args.add_argument('target',type=Path)
 args.add_argument('key',type=Path)
-args.add_argument('--version',default='0.1.2')
+args.add_argument('--version',default='0.1.3')
 a=args.parse_args()
 if not re.fullmatch(r'[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}',a.version): raise ValueError('version')
 if subprocess.check_output(['git','-C',str(a.upstream),'rev-parse','HEAD'],text=True).strip()!=REV:raise ValueError('wrong upstream revision')
@@ -26,7 +26,7 @@ for name in ['dependencies.lock','CMakeLists.txt','LICENSE']:
 for f in json.loads((res/'manifest.json').read_bytes())['files']:
  if hashlib.sha256((res/f['path']).read_bytes()).hexdigest()!=f['sha256']:raise ValueError(f['path'])
 shutil.copytree(root/'main',dst/'main',dirs_exist_ok=True)
-for src,tgt in [('PagefoldHan-Regular.ttf','builtin.ttf'),('mark.bin','mark.bin'),('pinyin.bin','pinyin.bin')]:
+for src,tgt in [('PagefoldHan-Regular.ttf','builtin.ttf'),('mark.bin','mark.bin'),('art.bin','art.bin'),('pinyin.bin','pinyin.bin')]:
  shutil.copyfile(res/src,dst/'main/assets'/tgt)
 shutil.copyfile(root/'partitions.csv',dst/'partitions_16M.csv')
 def write(p,s):
@@ -54,7 +54,7 @@ CONFIG_LWIP_SNTP_MAX_SERVERS=1
 edit('CMakeLists.txt',('project(Read_Pico)',f'set(PROJECT_VER "{a.version}")\nproject(sumori_ab1)'))
 edit('main/CMakeLists.txt',('set(main_requires','set(main_requires\n    app_update esp_http_client esp-tls mbedtls lwip esp_netif espressif__cjson esp_partition esp_timer'),
  ('"app_main.c"','"app_main.c" "shell.c" "update.c" "ime.c"'),
- ('"assets/lock_4bpp.bin"','"assets/mark.bin"'),('"assets/loading_4bpp.bin"','"assets/pinyin.bin"'))
+ ('"assets/lock_4bpp.bin"','"assets/mark.bin" "assets/art.bin"'),('"assets/loading_4bpp.bin"','"assets/pinyin.bin"'))
 p='main/app_main.c'
 s=(dst/p).read_text('utf8')
 s=s[:s.index('extern const uint8_t lock_')]+'#include "sumori.h"\n'+s[s.index('static bool resolve_vcom'):]
@@ -134,3 +134,47 @@ edit("main/app/app_loop.c",
             ctx.request_return=false;ctx.request_menu=false;ctx.request_app=&sumori_shell;
         }
         if (!menu_open && !ctx.request_app && !ctx.request_menu && !ctx.request_return && current->on_tick != NULL) {"""))
+
+# Keep the reader, file management and progress lifecycle in the pinned project.
+# Replace its ASCII-only keyboard and the default file list at assembly time.
+edit("main/book/book_epub.c",("esp_err_t book_epub_open(", '#include "metadata.inc"\n\nesp_err_t book_epub_open('))
+edit("main/app/app_loop.c",
+ ('#include "app_registry.h"', '#include "app_registry.h"\nextern const app_desc_t app_book;'),
+ ('if (try_load_saved_sd_font(!media_invalidated)) {',
+  'if (current!=&sumori_shell && !(current==&app_book && sumori_book_surface()) && try_load_saved_sd_font(!media_invalidated)) {'),
+ ('current!=&sumori_update && ui_menu_handle_hit_test',
+  'current!=&sumori_update && !(current==&app_book && sumori_book_surface()) && ui_menu_handle_hit_test'))
+p="main/apps/app_book.c"
+s=(dst/p).read_text('utf8')
+def splice(begin,end,replacement=''):
+ global s
+ start=s.index(begin)
+ stop=s.index(end,start+len(begin))
+ s=s[:start]+replacement+s[stop:]
+splice('static EpdRect search_rect(', 'static size_t selected_count(', '#include "shelf.inc"\n')
+splice('static const char* search_keys(', 'static void search_begin(')
+splice('static app_redraw_t search_action(', 'static bool pending_reserve(')
+splice('static void draw_search(', 'static void draw_batch_confirmation(')
+splice('    if (s_view == SEARCH) {\n        for (int i = 0; i < 45;', '    if (s_view == BULK)')
+splice('    if (s_view == SEARCH) {\n        for (int i = 0; i < 45;', '    if (s_view == BULK')
+write(p,s)
+edit(p,('#include "sumori.h"','#include "sumori.h"\n#include "paper.h"'),
+ ('#define BOOK_ROWS 7','#define BOOK_ROWS 5'),
+ ('char name[256];\n    char path[BOOK_STORE_PATH_MAX];','char name[256];\n    char title[128], author[96];\n    char path[BOOK_STORE_PATH_MAX];'),
+ ('static bool open_book(app_ctx_t* ctx, const char* path) {',
+  """static bool open_book(app_ctx_t* ctx, const char* path) {
+    const char *font=app_settings_font_path();
+    if (!ttf_font_path_is_builtin(font) && ttf_font_is_builtin()) ttf_font_open(font);"""),
+ ('copy_text(s_resume_path, sizeof(s_resume_path), path);\n                    copy_text(s_resume_name, sizeof(s_resume_name), s_shelf[i].name);',
+  'open_book(ctx,path);'),
+ ('static bool s_recent_sort;', 'static bool s_recent_sort = true;'),
+ ('s_search_parent = s_view;', 's_search_parent = s_view;\n    ime_begin(BOOK_QUERY,s_query,book_preview);'),
+ ('read_pico_search_match(s_shelf[i].name, s_query)','matches_book(&s_shelf[i],s_query)'),
+ ('item->search_match = read_pico_search_match(item->name, s_query);',
+  'if (!strcasecmp(ext,".epub")) sumori_metadata(item->path,item->title,item->author);\n            item->search_match = matches_book(item,s_query);'),
+ ('read_pico_search_match(p->entry.name, s_query)','matches_book(&p->entry,s_query)'),
+ ('if (s_view == SEARCH) { draw_search(fb); unlock_draw(); return; }',
+  'if (sumori_book_surface() && !ttf_font_is_builtin()) ttf_font_open_builtin();\n    if (s_view == SEARCH) { ime_render(fb); unlock_draw(); return; }\n    if (sumori_book_surface()) { draw_library(ctx,fb); unlock_draw(); return; }'),
+ ('static app_redraw_t gesture_event(app_ctx_t* ctx, const ui_gesture_event_t* ev) {',
+  '#include "shelf_touch.inc"\nstatic app_redraw_t gesture_event(app_ctx_t* ctx, const ui_gesture_event_t* ev) {\n    if (sumori_book_surface()) return library_touch(ctx,ev);'),
+ ('s_resume_pending = true;', 's_resume_pending = sumori_continue;\n    sumori_continue = false;'))

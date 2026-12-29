@@ -1,4 +1,9 @@
 #include "sumori.h"
+#include "paper.h"
+#include "read_pico_search.h"
+#include "book_store.h"
+#include "book_progress.h"
+#include <sys/stat.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -15,14 +20,16 @@
 
 extern const app_desc_t app_book,app_reading,app_transfer,app_font_pick,app_power,app_sleep,app_refresh;
 extern const uint8_t mark[] asm("_binary_mark_bin_start");
-enum {HOME,SHELF,STATS,APPS,PREFS,INTRO,NAME,HELP,CONTROL,ABOUT,POWER,SHUTDOWN,REBOOT,FOCUS,CARD,RESET};
+enum {HOME,SHELF,STATS,APPS,PREFS,INTRO,NAME,HELP,CONTROL,ABOUT,POWER,SHUTDOWN,REBOOT,FOCUS,CARD,RESET,LOOKUP};
 static int view,previous;
-static bool setup,loaded;
+static bool setup,loaded,open_control;
 static char owner[56];
 static uint32_t turns,seconds;
 static int64_t last_sample,last_saved,until;
 static int minute=-1;
 static const char *const titles[]={"主页","书架","统计","应用","设置","欢迎","机主姓名","认识小纸","控制中心","关于本机","电源","确认关机","确认重启","番茄钟","存储卡","重置设置"};
+
+#include "dashboard.inc"
 
 static void logo(uint8_t *fb,int y){
     for(int n=0;n<424*92;n++){
@@ -36,22 +43,28 @@ static bool save(void){
     if(card_open("sumori",NVS_READWRITE,&h)!=ESP_OK)return false;
     bool ok=card_set_u32(h,"pages",turns)==ESP_OK && card_set_u32(h,"seconds",seconds)==ESP_OK &&
         card_set_str(h,"owner",owner)==ESP_OK && card_set_u8(h,"setup",setup)==ESP_OK;
+    if(days_dirty && card_set_blob(h,"days1",days,sizeof(days))==ESP_OK)days_dirty=false;
     card_close(h);last_saved=esp_timer_get_time();return ok;
 }
 void sumori_activity(bool reading,bool forward){
     int64_t now=esp_timer_get_time();
     if(forward)turns++;
-    if(!reading){last_sample=0;return;}
+    if(!reading){if(last_sample && card_ready())save();last_sample=0;return;}
     if(!last_sample||now-last_sample>3000000)last_sample=now;
-    if(now-last_sample>=1000000){seconds++;last_sample+=1000000;}
+    if(now-last_sample>=1000000){seconds++;record_second();last_sample+=1000000;}
     if(now-last_saved>=60000000)save();
 }
 static int64_t next_probe;
 static bool tried,write_error;
 static void enter(app_ctx_t *ctx){
+    if(!ttf_font_is_builtin())ttf_font_open_builtin();
     if(!loaded||!card_ready()){view=CARD;next_probe=0;return;}
     if(last_sample){save();last_sample=0;}
-    view=setup?HOME:INTRO;
+    view=setup?requested_tab:INTRO;
+    requested_tab=HOME;
+    if(setup)recent();
+    if(setup && open_control){previous=SHELF;view=CONTROL;}
+    open_control=false;
 }
 static void load_card(void){
     if(!card_prepare()){write_error=true;return;}
@@ -64,11 +77,15 @@ static void load_card(void){
             card_get_u8(h,"setup",&value);setup=value==1;
             card_get_str(h,"owner",owner,&len);
             card_get_u32(h,"pages",&turns);card_get_u32(h,"seconds",&seconds);
+            size_t bytes=sizeof(days);
+            if(card_get_blob(h,"days1",days,&bytes)!=ESP_OK || bytes!=sizeof(days))memset(days,0,sizeof(days));
             card_close(h);
         }
         loaded=true;
     }
-    view=setup?HOME:INTRO;
+    view=setup?requested_tab:INTRO;
+    requested_tab=HOME;
+    if(setup)recent();
 }
 static void center(uint8_t *fb,int y,int size,const char *s){
     ui_text(fb,342,y,size,s,EPD_DRAW_ALIGN_CENTER,false);
@@ -77,19 +94,12 @@ static void row(uint8_t *fb,int k,const char *s,bool dark){
     ui_draw_button(fb,(EpdRect){36,388+k*133,612,104},s,dark);
 }
 static void render(app_ctx_t *ctx,uint8_t *fb){
-    if(view==NAME){ime_render(fb);return;}
+    if(view==NAME||view==LOOKUP){ime_render(fb);return;}
     ui_clear_page(fb);
-    const pmu_snapshot_t *p=read_pico_pmu_get();
-    char line[96]="";
-    if(p&&p->status_ok)snprintf(line,sizeof(line),"%s %d%%",p->charge_state==PMU_CHARGE_CHARGING?"+":"",p->soc_permille/10);
-    ui_text(fb,646,32,28,line,EPD_DRAW_ALIGN_RIGHT,false);
-    time_t now=time(NULL)+8*3600;
-    struct tm t;gmtime_r(&now,&t);
-    if(now>1735689600)strftime(line,sizeof(line),"%H:%M    %m / %d",&t);
-    else strcpy(line,"Sumori OS");
-    ui_text(fb,36,32,28,line,EPD_DRAW_ALIGN_LEFT,false);
-    ui_hairline(fb,96,36,612,0x99);
-    if(view!=INTRO && view!=ABOUT)ui_text(fb,36,146,52,titles[view],EPD_DRAW_ALIGN_LEFT,false);
+    sumori_status(fb);
+    if(view<=PREFS){dashboard(ctx,fb);return;}
+    char line[96];
+    if(view!=INTRO && view!=ABOUT)label(fb,36,150,46,titles[view]);
     read_pico_sd_info_t sd={0};read_pico_sd_get_info(&sd);
     const char *card=sd.mounted?"已挂载 microSD":sd.present?"存储卡未挂载":"未插卡，可试读内置样章";
     switch(view){
@@ -107,36 +117,33 @@ static void render(app_ctx_t *ctx,uint8_t *fb){
         if(write_error)center(fb,1000,25,"操作失败，请检查卡后重新启动");
         break;
     case INTRO:
-        logo(fb,208);center(fb,426,38,"欢迎使用小纸 Pico");center(fb,550,30,card);
-        center(fb,648,26,"离线也可以开始设置");row(fb,4,"开始设置",true);break;
+        label(fb,36,135,28,"01   /   03");progress(fb,36,180,612,33);
+        logo(fb,259);art(fb,36,423,612,282,0,false);
+        label(fb,36,790,34,"欢迎使用小纸 Pico");
+        label(fb,36,865,26,"已连接存储卡，离线也可以开始设置");
+        row(fb,4,"开始设置",true);break;
     case HELP:
-        row(fb,0,"从顶部下拉打开控制中心",false);
-        center(fb,566,31,"短按侧键待机，再按唤醒");
-        center(fb,662,27,"桌面触摸键：向前、主页、返回");
+        icon(fb,644,565,MOON);ui_fill_round_rect(fb,(EpdRect){678,525,4,80},2,0);
+        icon(fb,136,1155,PREV);icon(fb,342,1155,HOUSE);icon(fb,548,1155,BACK);
+        progress(fb,36,218,612,100);icon(fb,342,320,DOWN);
+        center(fb,395,34,"从顶部下拉打开控制中心");
+        center(fb,559,30,"短按侧键待机，再按唤醒");
+        center(fb,670,27,"桌面触摸键：向前、主页、返回");
         row(fb,4,"开始阅读",true);break;
-    case HOME:
-        snprintf(line,sizeof(line),"%.54s",*owner?owner:"读者");
-        ui_text(fb,36,253,30,line,EPD_DRAW_ALIGN_LEFT,false);
-        row(fb,0,sd.mounted?"打开我的书架":"阅读内置样章",true);
-        row(fb,1,"无线传书与配网",false);
-        snprintf(line,sizeof(line),"累计阅读 %lu 分钟   /   %lu 次向后翻页",(unsigned long)seconds/60,(unsigned long)turns);
-        center(fb,763,26,line);center(fb,883,25,card);break;
-    case SHELF:
-        center(fb,269,28,card);row(fb,0,"TXT / EPUB 书架",true);row(fb,1,"阅读样章",false);
-        row(fb,2,"无线传书与配网",false);row(fb,3,"阅读字体",false);break;
-    case STATS:
-        snprintf(line,sizeof(line),"%lu 分钟",(unsigned long)seconds/60);
-        center(fb,371,75,line);center(fb,502,26,"累计阅读");
-        snprintf(line,sizeof(line),"%lu 次",(unsigned long)turns);center(fb,664,65,line);
-        center(fb,788,26,"向后翻页");center(fb,984,23,"只统计打开的外部书籍，含重读");break;
-    case APPS:
-        row(fb,0,"番茄钟",true);row(fb,1,"无线传书",false);row(fb,2,"屏幕刷新测试",false);row(fb,3,"电池与供电",false);break;
-    case PREFS:
-        row(fb,0,"系统更新",true);row(fb,1,"Wi-Fi 与传书",false);row(fb,2,"机主姓名",false);
-        row(fb,3,"休眠设置",false);row(fb,4,"关于本机",false);break;
-    case CONTROL:
-        row(fb,0,"清除残影",true);row(fb,1,"无线传书与配网",false);row(fb,2,"系统更新",false);
-        row(fb,3,"电源菜单",false);row(fb,4,"收起",false);break;
+    case CONTROL:{
+        const int ids[]={WIFI,REFRESH,MOON,POWER_ICON};
+        const char *items[]={"无线传书","清除残影","休眠设置","电源菜单"};
+        icon(fb,605,150,SLIDERS);
+        for(int i=0;i<4;i++){
+            int x=36+314*(i%2),y=246+i/2*223;
+            ui_draw_round_rect(fb,(EpdRect){x,y,298,200},20,0x66);
+            icon(fb,x+149,y+65,ids[i]);
+            middle(fb,x+149,y+141,31,items[i],false);
+        }
+        icon(fb,68,792,REFRESH);label(fb,130,792,30,"系统更新");icon(fb,610,792,NEXT);
+        ui_hairline(fb,854,36,612,0xbb);
+        row(fb,4,"收起",false);break;
+    }
     case ABOUT:
         logo(fb,185);center(fb,403,34,"Read Pico   /   RDP-G01-W");
         center(fb,541,29,esp_app_get_description()->version);center(fb,636,28,"ESP32-S3   /   16 MB Flash");
@@ -148,22 +155,19 @@ static void render(app_ctx_t *ctx,uint8_t *fb){
         snprintf(line,sizeof(line),"%d 分钟",remaining);
         center(fb,390,69,line);row(fb,2,remaining?"结束专注":"开始 25 分钟",true);row(fb,4,"返回",false);break;
     }}
-    if(view<=PREFS){
-        ui_hairline(fb,1081,0,684,0x99);
-        for(int i=0;i<5;i++){
-            int x=68+i*137;
-            if(i==view)ui_fill_round_rect(fb,(EpdRect){x-38,1080,76,7},1,0);
-            ui_text(fb,x,1127,i==view?33:30,titles[i],EPD_DRAW_ALIGN_CENTER,false);
-        }
-    }
+}
+static void dismiss_control(app_ctx_t *ctx){
+    if(previous==SHELF){tab_to(ctx,SHELF);view=HOME;}
+    else view=previous;
 }
 static app_redraw_t gesture(app_ctx_t *ctx,const ui_gesture_event_t *e){
     int x=e->x0,y=e->y0;
     if(e->type==UI_GESTURE_SWIPE_D&&y<80&&view<=PREFS){previous=view;view=CONTROL;return APP_REDRAW_PAGE;}
-    if(e->type==UI_GESTURE_SWIPE_U&&view==CONTROL){view=previous;return APP_REDRAW_PAGE;}
+    if(e->type==UI_GESTURE_SWIPE_U&&view==CONTROL){dismiss_control(ctx);return APP_REDRAW_PAGE;}
+    if((view==NAME || view==LOOKUP) && e->type==UI_GESTURE_LONG_PRESS && ime_hold(x,y))return APP_REDRAW_PAGE;
     if(e->type!=UI_GESTURE_TAP)return APP_REDRAW_NONE;
-    if(view<=PREFS&&y<95){previous=view;view=CONTROL;return APP_REDRAW_PAGE;}
-    if(view<=PREFS&&y>=1081){view=x/137;return APP_REDRAW_PAGE;}
+    if(view<=PREFS&&y<80){previous=view;view=CONTROL;return APP_REDRAW_PAGE;}
+    if(view<=PREFS){dashboard_tap(ctx,x,y);return ctx->request_app?APP_REDRAW_NONE:APP_REDRAW_PAGE;}
     if(view==CARD||view==RESET){
         if(x<36||x>=648)return APP_REDRAW_NONE;
         bool lower=y>=787&&y<891;
@@ -178,27 +182,41 @@ static app_redraw_t gesture(app_ctx_t *ctx,const ui_gesture_event_t *e){
         }
         return APP_REDRAW_PAGE;
     }
-    if(view==NAME){
-        if(ime_tap(x,y,owner)){save();view=setup?PREFS:HELP;}
+    if(view==LOOKUP){
+        if(ime_tap(x,y,filter))view=PREFS;
         return APP_REDRAW_PAGE;
+    }
+    if(view==NAME){
+        char draft[56];
+        int action=ime_tap(x,y,draft);
+        if(action<0)view=return_view;
+        if(action>0){
+            char old[56];strcpy(old,owner);strcpy(owner,draft);
+            if(save())view=setup?return_view:HELP;
+            else{strcpy(owner,old);write_error=true;view=CARD;}
+        }
+        return APP_REDRAW_PAGE;
+    }
+    if(view==CONTROL && x>=36 && x<648){
+        if(y>=100 && y<204 && x>=548)tab_to(ctx,PREFS);
+        else if(y>=246 && y<669 && (y-246)%223<200 && (x-36)%314<298){
+            switch((y-246)/223*2+(x-36)/314){
+            case 0:ctx->request_app=&app_transfer;break;
+            case 1:dismiss_control(ctx);return APP_REDRAW_FULL;
+            case 2:ctx->request_app=&app_sleep;break;
+            case 3:view=POWER;break;
+            }
+        }else if(y>=733 && y<854)ctx->request_app=&sumori_update;
+        else if(y>=920 && y<1024)dismiss_control(ctx);
+        return ctx->request_app?APP_REDRAW_NONE:APP_REDRAW_PAGE;
     }
     if(x<36||x>648||y<388||(y-388)%133>=104)return APP_REDRAW_NONE;
     int i=(y-388)/133;
     if(i>4)return APP_REDRAW_NONE;
-    if((view==INTRO&&i==4)||(view==PREFS&&i==2)){ime_begin(owner);view=NAME;}
+    if(view==INTRO&&i==4)edit_owner();
     else if(view==HELP&&i==4){setup=true;if(save())view=HOME;else{setup=false;write_error=true;view=CARD;}}
-    else if(view==HOME&&i==0){read_pico_sd_info_t sd={0};read_pico_sd_get_info(&sd);ctx->request_app=sd.mounted?&app_book:&app_reading;}
-    else if((view==HOME&&i==1)||(view==APPS&&i==1)||(view==PREFS&&i==1)||(view==SHELF&&i==2)||(view==CONTROL&&i==1))ctx->request_app=&app_transfer;
-    else if(view==SHELF){if(i==0)ctx->request_app=&app_book;if(i==1)ctx->request_app=&app_reading;if(i==3)ctx->request_app=&app_font_pick;}
-    else if(view==APPS){if(i==0)view=FOCUS;if(i==2)ctx->request_app=&app_refresh;if(i==3)ctx->request_app=&app_power;}
-    else if(view==PREFS){if(i==0)ctx->request_app=&sumori_update;if(i==3)ctx->request_app=&app_sleep;if(i==4)view=ABOUT;}
     else if(view==ABOUT&&i==4)view=PREFS;
-    else if(view==CONTROL){
-        if(i==0){view=previous;return APP_REDRAW_FULL;}
-        if(i==2)ctx->request_app=&sumori_update;
-        if(i==3)view=POWER;
-        if(i==4)view=previous;
-    }else if(view==POWER){if(i==0)view=REBOOT;if(i==1)view=SHUTDOWN;if(i==4)view=CONTROL;}
+    else if(view==POWER){if(i==0)view=REBOOT;if(i==1)view=SHUTDOWN;if(i==4)view=CONTROL;}
     else if(view==SHUTDOWN||view==REBOOT){
         if(i==1){save();if(view==REBOOT)esp_restart();else if(read_pico_pmu_power_off()!=ESP_OK)view=POWER;}
         if(i==3)view=POWER;
@@ -207,9 +225,11 @@ static app_redraw_t gesture(app_ctx_t *ctx,const ui_gesture_event_t *e){
 }
 static app_redraw_t key(app_ctx_t *ctx,int k){
     if(view==CARD||view==RESET)return APP_REDRAW_NONE;
-    if(!setup){if(view==NAME)view=INTRO;else if(view==HELP){ime_begin(owner);view=NAME;}}
-    else if(k==UI_KEY_1&&view<=PREFS)view=(view+4)%5;
-    else if(k==UI_KEY_3&&view==CONTROL)view=previous;
+    if(view==NAME)view=return_view;
+    else if(view==LOOKUP)view=PREFS;
+    else if(!setup){if(view==HELP){view=INTRO;edit_owner();}}
+    else if(k==UI_KEY_1&&view<=PREFS)tab_to(ctx,(view+4)%5);
+    else if(k==UI_KEY_3&&view==CONTROL)dismiss_control(ctx);
     else view=HOME;
     return APP_REDRAW_PAGE;
 }

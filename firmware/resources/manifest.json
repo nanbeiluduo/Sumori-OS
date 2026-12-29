@@ -31,6 +31,11 @@
       "path": "OFL.txt",
       "bytes": 4605,
       "sha256": "0a196aaac6b6aff3ccec001232d49f5e63322d2acad47d24ad272448f960ff78"
+    },
+    {
+      "path": "art.bin",
+      "bytes": 112220,
+      "sha256": "52d713b5492c3caecdacc4d38269eaf245bfad8997495dfeb88c72f7fb86a819"
     }
   ]
 }
