@@ -13,11 +13,14 @@ function version(v){
  ensure(/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v),'版本格式不正确');
  return v.split('.').reduce((sum,n)=>sum*1000+Number(n),0);
 }
-async function manifest(b){
- ensure(b.length===600 && field(b,0,4)==='SUM1' && field(b,4,20)===layout);
+async function verifySignature(b,sig){
  const algo='RSASSA-PKCS1-v1_5';
  const key=await crypto.subtle.importKey('spki',Uint8Array.from(atob(trust),c=>c.charCodeAt(0)),{name:algo,hash:'SHA-256'},false,['verify']);
- ensure(await crypto.subtle.verify(algo,key,b.slice(216),b.slice(0,216)),'升级信息签名校验失败');
+ ensure(await crypto.subtle.verify(algo,key,sig,b),'签名校验失败');
+}
+async function manifest(b){
+ ensure(b.length===600 && field(b,0,4)==='SUM1' && field(b,4,20)===layout);
+ await verifySignature(b.slice(0,216),b.slice(216));
  const info={v:field(b,20,36),size:int(b,36),digest:hex(b.slice(40,72)),notes:field(b,72,216),header:b};
  ensure(version(info.v)>=0&&info.size>=4096&&info.size<=slot);
  return info;
@@ -28,75 +31,126 @@ async function validate(info,body){
  return {...info,body};
 }
 async function factory(b){
- ensure(field(b,0,4)==='SMF1'&&await hash(b)===pinned,'仅允许对应的 0.1.0 整机开发包，请核对 SHA256SUMS.txt');
+ const legacy=field(b,0,4)==='SMF1';
+ if(legacy)ensure(await hash(b)===pinned,'旧整机包摘要不匹配');
+ else {
+  ensure(field(b,0,4)==='SMF2','请选择签名整机安装包');
+  await verifySignature(b.slice(0,-384),b.slice(-384));
+  b=b.slice(0,-384);
+ }
  let pos=8+int(b,4);
  const j=JSON.parse(field(b,8,pos)),files=[];
- ensure(j.model==='RDP-G01-W'&&j.layout===layout&&j.version==='0.1.0'&&j.files.length===4);
+ ensure(j.model==='RDP-G01-W'&&j.layout===layout&&version(j.version)>=0&&j.files.length===4);
  for(const [i,f] of j.files.entries()){
   ensure(f.address===[0,0x8000,0x1e000,0x20000][i]&&f.size>0&&f.size<=[32768,4096,8192,slot][i]);
   const data=b.slice(pos,pos+f.size);pos+=f.size;
   ensure(data.length===f.size&&await hash(data)===f.sha256);
   files.push({address:f.address,data});
  }
- ensure(pos===b.length);return files;
+ ensure(pos===b.length);return {files,legacy,v:j.version};
 }
 async function online(name,size){
  ensure(location.protocol!=='file:','请通过本地 HTTP 服务或 GitHub Pages 检查更新');
  const res=await fetch('./updates/'+name,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(45000)});
  ensure(res.ok,'更新通道暂不可用，请检查网络或稍后重试');
- const b=new Uint8Array(await res.arrayBuffer());ensure(b.length===size);return b;
+ const b=new Uint8Array(await res.arrayBuffer());ensure(size?b.length===size:b.length<=slot+65536);return b;
 }
-let firmware,install,offer;
-function enable(){
- document.querySelectorAll('input,button').forEach(b=>b.disabled=false);
- $('send').disabled=!firmware;
- $('fetch').disabled=!offer||version(offer.v)<=version('0.1.0');
- $('flash').disabled=!install||!$('ack').checked;
+let firmware,install,offer,device,mode,busy=false,step=1;
+const steps=['first','second','third'];
+const isSerial=!!navigator.serial;
+function render(){
+ steps.forEach((id,i)=>{
+  $(id).hidden=i!==step-1;
+  const tab=document.querySelectorAll('ol li')[i];
+  if(i===step-1)tab.setAttribute('aria-current','step');else tab.removeAttribute('aria-current');
+ });
+ const fresh=mode==='fresh';
+ $('connection').textContent=device?'小纸 Pico · '+(device.readable?'已打开串口':'已选择串口，型号待校验'):'未连接';
+ $('disconnect').hidden=!device;
+ $('modeName').textContent=fresh?'全新安装':'升级安装';
+ $('how').textContent=fresh?'设备须进入下载模式。选择匹配的整机包，保持 USB 供电。':'准备好升级包后，在设备「设置 → 系统更新」开启「USB 保留数据更新」，90 秒内点击开始升级。';
+ $('factoryLabel').hidden=$('flash').hidden=$('risk').hidden=!fresh;
+ $('otaLabel').hidden=$('send').hidden=fresh;
+ document.querySelectorAll('input,button').forEach(el=>el.disabled=busy);
+ $('connect').disabled=busy||!isSerial;
+ if(!fresh||install?.legacy)$('keep').checked=true;
+ $('keep').disabled=busy||!fresh||!!install?.legacy;
+ $('keepNote').textContent=!fresh?'升级必须保留数据。如需重置，请使用全新安装。':install?.legacy?'旧版开发包不支持请求重置。':$('keep').checked?'仅对兼容版本保留设置。跨系统安装无法保证保留。':'新系统首次启动时需要在设备上再次确认重置，不会删除卡内文件。';
+ $('send').disabled=busy||!device||!firmware;
+ $('flash').disabled=busy||!device||!install||!$('ack').checked;
+ $('fetch').disabled=busy||!offer||version(offer.v)<=version('0.1.0');
 }
 function bind(id,fn,event='click'){
  $(id).addEventListener(event,async()=>{
-  document.querySelectorAll('input,button').forEach(b=>b.disabled=true);
-  progress.value=0;
-  try{ensure(globalThis.crypto?.subtle,'请通过 HTTPS 或 localhost 打开');await fn()}
+  if(busy)return;
+  busy=true;render();progress.value=0;
+  try{ensure(globalThis.crypto?.subtle,'请使用 HTTPS 或 localhost');await fn()}
   catch(e){say('操作已停止。'+e.message)}
-  finally{enable()}
+  finally{busy=false;render()}
  });
 }
+function resetMode(){
+ mode=null;firmware=install=null;$('factory').value=$('ota').value='';
+ $('ack').checked=false;$('keep').checked=true;
+}
+function detach(){
+ device=null;step=1;resetMode();render();
+}
+if(!isSerial)$('support').textContent='此浏览器没有 Web Serial。可在电脑上连接，或使用右上方的模拟刷机。';
+navigator.serial?.addEventListener?.('disconnect',e=>{
+ if(e.target===device){detach();say('USB 已断开，请核实设备状态后重连。')}
+});
+bind('connect',async()=>{
+ const port=await navigator.serial.requestPort();
+ ensure(port,'没有选择串口');
+ device=port;step=2;say('已选择 USB 串口。写入前将核对芯片或系统分区。');
+});
+bind('disconnect',async()=>{detach();say('已取消连接。')});
+bind('back',async()=>{resetMode();step=2;say('重新选择安装方式。')});
+for(const id of ['upgrade','fresh'])bind(id,async()=>{
+ resetMode();mode=id;step=3;
+ if(!offer)await check();
+ else say('在线版本 '+offer.v+' · '+offer.notes);
+});
+$('ack').onchange=$('keep').onchange=render;
+async function check(){
+ offer=null;say('正在获取签名清单…');
+ offer=await manifest(await online('latest.sum',600));
+ say('在线版本 '+offer.v+' · '+offer.notes+(version(offer.v)<=version('0.1.0')?'。当前为首版基线，暂不提供公开安装包。':'。可下载验证后安装。'));
+}
+bind('check',check);
+bind('fetch',async()=>{
+ firmware=install=null;$('ack').checked=false;
+ $('ota').value=$('factory').value='';
+ say('正在下载并验证安装包…');
+ if(mode==='fresh'){
+  const pkg=await factory(await online(offer.digest+'.factory'));
+  ensure(pkg.v===offer.v&&await hash(pkg.files[3].data)===offer.digest);
+  install=pkg;
+ }else firmware=await validate(offer,await online(offer.digest+'.bin',offer.size));
+ say('已验证 '+offer.v+'，请核对设备状态后开始。');
+});
 async function local(id){
  const file=$(id).files[0];
  ensure(file&&file.size>600&&file.size<=slot+65536,'请选择有效的安装或升级包');
  return new Uint8Array(await file.arrayBuffer());
 }
-bind('check',async()=>{
- firmware=offer=null;$('ota').value='';say('正在获取签名清单…');
- offer=await manifest(await online('latest.sum',600));
- say('开发版 '+offer.v+' · '+offer.notes+(version(offer.v)<=version('0.1.0')?'。当前为首版基线，仅开放版本检查，尚无可升级版本。':'。可下载到浏览器后通过 USB 传输。'));
-});
-bind('fetch',async()=>{
- firmware=null;say('正在下载并验证…');
- firmware=await validate(offer,await online(offer.digest+'.bin',offer.size));
- say('已验证 '+firmware.v+'，可连接设备。');
-});
 bind('ota',async()=>{
- firmware=offer=null;const b=await local('ota');
+ firmware=null;const b=await local('ota');
  firmware=await validate(await manifest(b.slice(0,600)),b.slice(600));
  say('已验证升级包 '+firmware.v+' · '+firmware.notes);
 },'change');
 bind('factory',async()=>{
  install=null;$('ack').checked=false;install=await factory(await local('factory'));
- say('已核对 0.1.0 整机包及四个写入区域。首次安装会覆盖原系统。');
+ say('已核对 '+install.v+' 整机包及四个写入区域。首次安装会覆盖原系统。');
 },'change');
-$('ack').onchange=enable;
-function port(){
- ensure(navigator.serial,'当前环境没有 Web Serial，请使用桌面版 Chrome 或 Edge');
- return navigator.serial.requestPort();
-}
 bind('send',async()=>{
- const device=await port();
+ const port=device;
+ ensure(mode==='upgrade'&&port&&firmware);
  let reader,writer,opened=false;
  try{
-  await device.open({baudRate:115200,bufferSize:16384});opened=true;
-  reader=device.readable.getReader();writer=device.writable.getWriter();
+  await port.open({baudRate:115200,bufferSize:16384});opened=true;render();
+  reader=port.readable.getReader();writer=port.writable.getWriter();
   let rest='';const decoder=new TextDecoder();
   async function line(pattern){
    const until=Date.now()+20000;
@@ -134,27 +188,34 @@ bind('send',async()=>{
   say('设备已验证并保存升级包。请在设备端确认安装并重启。');
  }finally{
   writer?.releaseLock();reader?.releaseLock();
-  if(opened)await device.close();
+  if(opened)await port.close();
  }
 });
 bind('flash',async()=>{
  ensure(install&&$('ack').checked);
  ensure(location.protocol!=='file:','请通过本地 HTTP 服务或 GitHub Pages 打开');
- const device=await port();
+ const port=device;
+ ensure(mode==='fresh'&&port);
  if(!confirm('即将连接下载模式并重新分区。仅用于 RDP-G01-W 首次安装，操作可能造成数据丢失。确认继续？'))return say('已取消首次安装');
  const {Transport,ESPLoader}=await import('./vendor/bundle.js');
- const transport=new Transport(device);
+ const transport=new Transport(port);
  try{
   const loader=new ESPLoader({transport,baudrate:460800,terminal:{clean(){},write(){},writeLine(){}}});
   say('正在核验 ESP32-S3 和 Flash 容量…');
   await loader.main();
   ensure(loader.chip.CHIP_NAME==='ESP32-S3'&&await loader.detectFlashSize()==='16MB','芯片或 Flash 容量不匹配');
-  if(!confirm('检测到 ESP32-S3、16 MB。芯片信息无法确认整机型号。确认覆盖原系统，安装 Sumori OS 0.1.0？'))return say('已取消，请手动重启设备');
+  if(!confirm('检测到 ESP32-S3、16 MB。芯片信息无法确认整机型号。确认覆盖原系统，安装 Sumori OS '+install.v+'？'))return say('已取消，请手动重启设备');
   say('正在首次写入，请保持供电和 USB 连接…');
-  await loader.writeFlash({fileArray:install,flashMode:'keep',flashFreq:'keep',flashSize:'keep',eraseAll:false,compress:true,
-   reportProgress:(i,n,total)=>{progress.value=(i+n/total)/install.length}});
+  const files=install.files.slice();
+  if(!install.legacy){
+   const data=new Uint8Array(4096).fill(255);
+   if(!$('keep').checked)data.set(new TextEncoder().encode('SMRESET1'));
+   files.push({address:0xf20000,data});
+  }
+  await loader.writeFlash({fileArray:files,flashMode:'keep',flashFreq:'keep',flashSize:'keep',eraseAll:false,compress:true,
+   reportProgress:(i,n,total)=>{progress.value=(i+n/total)/files.length}});
   await loader.after('hard_reset');
   progress.value=1;say('写入完成。请观察设备是否启动并进入引导。');
  }finally{await transport.disconnect();$('ack').checked=false}
 });
-enable();
+render();

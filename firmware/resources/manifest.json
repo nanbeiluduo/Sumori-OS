@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "variant": "A",
+  "format": "PIM1",
+  "unicode": "17.0.0",
+  "font": "Pagefold Han Regular",
+  "coverage": {
+    "syllables": 411,
+    "readings": 7361,
+    "hanzi": 6763,
+    "fontCodepoints": 6887
+  },
+  "resourceBytes": 1974708,
+  "files": [
+    {
+      "path": "PagefoldHan-Regular.ttf",
+      "bytes": 1955860,
+      "sha256": "a7f0c940bf28a58fe7e296298fee538b2b00a0558dd3a5b1b540f1312ac65613"
+    },
+    {
+      "path": "pinyin.bin",
+      "bytes": 18848,
+      "sha256": "b1c83a76968f1aa0f0ffe4326e92bafc34ff5de1529ec61d21b348a51e9eb9bd"
+    },
+    {
+      "path": "Unicode-LICENSE.txt",
+      "bytes": 1995,
+      "sha256": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
+    },
+    {
+      "path": "OFL.txt",
+      "bytes": 4605,
+      "sha256": "0a196aaac6b6aff3ccec001232d49f5e63322d2acad47d24ad272448f960ff78"
+    }
+  ]
+}

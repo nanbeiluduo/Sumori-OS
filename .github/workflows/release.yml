@@ -1,0 +1,91 @@
+name: Publish Sumori OS
+run-name: Publish ${{ inputs.version }}
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（需有 docx/vX.X.X.md）'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: sumori-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository == 'nanbeiluduo/Sumori-OS'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TAG: ${{ inputs.version }}
+      SITE: https://nanbeiluduo.github.io/Sumori-OS/updates
+    steps:
+      - name: Check out the exact public revision and validate notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          format=sha1
+          if (( ${#GITHUB_SHA} == 64 )); then format=sha256; fi
+          git init -b main --object-format="$format"
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth=1 origin refs/heads/main
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 firmware/tools/release.py "$TAG"
+          if git ls-remote --exit-code origin "refs/tags/$TAG"; then echo "Tag already exists"; exit 1; fi
+          mkdir "$RUNNER_TEMP/out"
+      - name: Build, sign and verify both installation methods
+        shell: bash
+        env:
+          KEY: ${{ secrets.SUMORI_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEY" ]]; then echo "::error::Missing SUMORI_SIGNING_KEY"; exit 1; fi
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/sign.XXXXXXXX")
+          trap 'rm -f -- "$key"' EXIT
+          printf '%s\n' "$KEY" > "$key"
+          unset KEY
+          docker run --rm -v "$PWD:/src:ro" -v "$key:/run/sign.pem:ro" \
+            -v "$RUNNER_TEMP/out:/output" espressif/idf:v6.1 \
+            bash /src/firmware/tools/build-release.sh "$TAG"
+      - name: Publish full notes, firmware and the matching Pages snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pkg="$RUNNER_TEMP/out/Sumori-OS-${TAG#v}"
+          cp "$RUNNER_TEMP/out/updates/"* docs/updates/
+          git add -- docs/updates
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish $TAG update channel"
+          git ls-remote origin refs/heads/main | grep -q "^$GITHUB_SHA"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Sumori OS $TAG" --notes-file "docx/$TAG.md" \
+            "$pkg/"*.factory "$pkg/"*.ota "$pkg/"*.bin "$pkg/latest.sum" "$pkg/SHA256SUMS.txt" "$pkg/sources.tar.gz"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/main
+      - name: Request branch Pages rebuild and verify deployed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          for i in {1..50}; do
+            sleep 10
+            ok=yes
+            for file in "$RUNNER_TEMP/out/updates/"*; do
+              if ! curl --fail --silent --max-time 35 "$SITE/$(basename "$file")?release=$TAG" | cmp -s "$file" -; then
+                ok=no
+                break
+              fi
+            done
+            if [[ "$ok" == yes ]]; then exit 0; fi
+          done
+          echo "::error::Release exists. Verify Pages deployment before retrying."
+          exit 1

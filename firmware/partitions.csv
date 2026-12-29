@@ -1,0 +1,8 @@
+# Sumori RDP-G01-W / layout 1. Do not flash this table during an upgrade.
+# Name, Type, SubType, Offset, Size
+nvs, data, nvs, 0x9000, 0x14000
+phy_init, data, phy, 0x1d000, 0x1000
+otadata, data, ota, 0x1e000, 0x2000
+ota_0, app, ota_0, 0x20000, 0x780000
+ota_1, app, ota_1, 0x7a0000, 0x780000
+install, data, 0x40, 0xf20000, 0x1000

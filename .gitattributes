@@ -1,0 +1,8 @@
+firmware/resources/* -text -whitespace
+*.sum -text
+*.ota -text
+*.bin -text
+*.factory -text
+*.py text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf

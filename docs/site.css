@@ -171,3 +171,12 @@ footer{border-top:1px solid var(--border);padding:38px 0;gap:26px;font-size:14px
  .switcher{position:absolute;left:76%;transform:translateX(-50%);bottom:16px;margin:0}
  .switcher button{font-size:12px;padding:6px 10px}
 }
+.history.wrap{padding-top:74px}
+.history .row{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px}
+.history h2{font-size:clamp(32px,3.2vw,48px)}
+.history a{font-weight:600;font-size:14px;white-space:nowrap}
+.history a:hover{color:#bd4718}
+.history article{border-block-start:1px solid var(--border);padding:26px 0;display:grid;grid-template-columns:100px 1fr auto;gap:22px;align-items:baseline}
+.history article b{font:600 18px Consolas,monospace}
+.history article p{font-size:15px;color:var(--sub);line-height:1.8}
+@media(max-width:660px){.history article{grid-template-columns:1fr auto;gap:12px}.history article p{grid-column:1/-1;grid-row:2}}

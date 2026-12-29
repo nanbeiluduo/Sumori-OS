@@ -128,8 +128,8 @@ function guide(){
  const headings=['欢迎使用 Sumori OS','准备存储卡','怎么称呼你？','试读这一页','待机与隐私','网络与时间','认识机身按键','下拉控制中心','一切就绪']
  const lesson=['上翻一屏，到顶后返回','回到主页','返回上一层']
  const body=[
- img(art+'coast.png','welcomeArt')+hint('为你的小纸 Pico 做些简单设置。没有网络或存储卡也可以继续。')+toggle('reverse','ArrowUpDown','交换左右翻页区',st.reverse),
-  '<div class="center">'+icon('CardSim',62)+'<h3>'+cardNames[st.card]+'</h3><p>'+(inserted()?'可用容量约 29.7 GiB':'可以先体验样章')+'</p></div>'+big('go:card','查看存储详情',false),
+ img(art+'coast.png','welcomeArt')+hint('为你的小纸 Pico 做些简单设置。无需联网。请准备可写的 microSD 卡。')+toggle('reverse','ArrowUpDown','交换左右翻页区',st.reverse),
+  '<div class="center">'+icon('CardSim',62)+'<h3>'+cardNames[st.card]+'</h3><p>'+(st.card===0?'可用容量约 29.7 GiB':'请在硬件模拟中切换到已挂载的可写卡')+'</p></div>'+big('go:card','查看存储详情',false),
  b('choose:avatar',img(face(),'face')+icon('Pencil',16),'pickFace','更换头像')+label('机主姓名')+field('owner',draftName,'text','maxlength="18" placeholder="输入姓名或使用默认称呼"')+row('choose:avatar','Image','选择头像',st.card===0?'从本机导入':'需可写卡')+hint('头像保存在模拟卡上，未插卡时使用默认头像。'),
   '<p style="font-size:'+st.fontsize/2+'px">那年冬天，最后一班渡船靠岸的时候，天还没有全黑。</p>'+seg('fontsizePreset',['小','标准','大'],st.fontsize<33?0:st.fontsize>33?2:1)+label('刷新模式')+seg('refresh',['清晰','均衡','极速'],st.refresh),
   row('go:sleep','Moon','待机画面',standNames[st.stand])+row('pin','Lock','设置演示密码',st.pin?'已开启':'可跳过'),
@@ -145,7 +145,12 @@ function beginSetup(replay=false){
  draftName=st.ownerDraft??(st.name==='阿禾'?'':st.name)
  layer='';screen='guide';stack=[];sheet='';popup='';render()
 }
+function requireCard(){
+ if(st.card===0)return true
+ stage=1;st.setupAt=1;popup='';screen='guide';layer='';render();toast('请先插入可写的 microSD 卡');return false
+}
 function finishSetup(sample=false){
+ if(!requireCard())return
  if(stage===2)st.name=draftName.trim()||'设备主人'
  delete st.ownerDraft;st.setupAt=0;st.setupDone=true;save()
  navigate(0);if(sample)openBook('s0')
@@ -247,9 +252,10 @@ function systemAction(cmd,x,n){
    if(x==='restart'){location.reload();break}
    popup='';sleepMode='off';clockEnd=0;alarms='';requestGen++;weatherPending=false;render();break
   case 'guide':beginSetup(true);break
-  case 'skipGuide':if(st.setupDone){delete st.ownerDraft;navigate(0)}else modal('跳过剩余设置？',hint('已保存的偏好会保留，可在设置中重看教程。'),big('finishGuide','进入主页')+big('dismiss','继续设置',false));break
+  case 'skipGuide':if(!st.setupDone&&!requireCard())break;if(st.setupDone){delete st.ownerDraft;navigate(0)}else modal('跳过剩余设置？',hint('已保存的偏好会保留，可在设置中重看教程。'),big('finishGuide','进入主页')+big('dismiss','继续设置',false));break
   case 'startSample':case 'finishGuide':finishSetup(cmd==='startSample');break
   case 'guideNext':case 'guideBack':
+   if(cmd==='guideNext'&&stage>=1&&!requireCard())break
    if(stage===2)st.name=draftName.trim()||'设备主人'
    if(cmd==='guideNext'&&stage===8)finishSetup()
    else if(cmd==='guideBack'&&stage===0)act('skipGuide')

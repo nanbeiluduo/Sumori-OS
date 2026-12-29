@@ -107,3 +107,4 @@ addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(pai
 addEventListener('pageshow',measure)
 document.fonts.ready.then(measure)
 measure()
+new ResizeObserver(measure).observe(document.querySelector("#history"))

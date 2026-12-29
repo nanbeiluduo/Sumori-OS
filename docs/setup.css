@@ -1,0 +1,40 @@
+.sheet{width:min(820px,90%);margin:auto}
+.sheet .top,.sheet .row,.deviceRow{display:flex;gap:16px;align-items:center;justify-content:space-between}
+.sheet .top{padding:24px 0}.sheet main{padding:7vh 0 30px}.sheet .eyebrow{font-weight:600;color:var(--sub);margin:0}
+.sheet h1{font-size:clamp(34px,5vw,56px);margin:12px 0 18px;padding:0}
+.sheet h2{font-size:clamp(23px,3vw,30px);letter-spacing:-.03em;margin:0 0 16px}
+.sheet p,.choice span,.sheet output{color:var(--sub);font-size:15px;line-height:1.8}
+.sheet p a,.status button,.sheet footer a{text-decoration:underline;text-underline-offset:4px}
+.wizard{background:white;border:1px solid var(--border);border-radius:20px;overflow:hidden;margin-top:32px}
+.wizard [hidden]{display:none!important}
+.wizard ol{list-style:none;display:flex;justify-content:space-around;counter-reset:step;margin:0;background:#f2f3f0;padding:19px 0;font-size:14px;color:var(--sub)}
+.wizard li{display:flex;align-items:center;gap:8px;counter-increment:step}
+.wizard li:before{content:counter(step);width:25px;text-align:center;border-radius:50%;background:white;font:600 13px/25px system-ui}
+.wizard li[aria-current]{color:var(--ink);font-weight:bold}
+.wizard li[aria-current]:before{background:var(--ink);color:white}
+.wizard section{padding:clamp(20px,4vw,36px)}
+.deviceRow,.choice{border:1px solid var(--border);padding:20px;border-radius:14px;width:100%;margin-top:20px;text-align:left;flex-wrap:wrap}
+.choice:hover{background:#f7f7f4;border-color:#999}
+.choice b,.choice span,small{display:block}
+.deviceRow strong{margin-right:auto}
+.sheet small{font-weight:400;color:var(--sub)}
+.sheet .btn{font-size:15px;height:45px;border-radius:10px;padding:0 20px}
+.sheet .small{font-size:14px;height:38px;padding:0 14px}
+.sheet label{display:block;margin:18px 0;font-size:15px}
+.sheet input{accent-color:var(--ink)}
+.sheet input[type=file]{display:block;margin:10px 0;padding:12px;width:100%;border:1px dashed #b8b9b6;border-radius:10px}
+.sheet button:disabled{opacity:.48;cursor:default;transform:none;box-shadow:none}
+.status{padding:20px clamp(20px,4vw,36px);background:#f6f7f4;border-top:1px solid var(--border);font-size:14px}
+.sheet .row{flex-wrap:wrap;gap:12px}
+.status output{display:block;overflow-wrap:anywhere;padding:10px 0 0}
+.status progress{width:100%;height:8px;accent-color:#202220}
+#fetch{margin-top:18px}
+.sheet footer{justify-content:space-between}
+.sheet .history{padding:64px 0 18px}
+.sheet .history .row{margin-bottom:22px}
+.sheet .row h2{margin:0}
+@media(max-width:520px){
+ .wizard ol{font-size:12px}.wizard li{gap:4px}
+ .deviceRow button{width:100%}.sheet .btn{font-size:14px;padding-inline:14px}
+ .sheet main{padding-top:4vh}.sheet .top img{width:104px}
+}
